@@ -16,7 +16,7 @@ using ClientCache = drogon::CacheMap<std::string, drogon::WebSocketClientPtr>;
 using IdCache = drogon::CacheMap<std::uint32_t, std::string>;
 using IdQueue = moodycamel::ConcurrentQueue<std::uint32_t>;
 using IdQueueCache = drogon::CacheMap<std::uint64_t, IdQueue>;
-using MessageIdMap = drogon::CacheMap<std::uint32_t, std::string>;
+using MessageIdMap = drogon::CacheMap<std::string, std::string>;
 using drogon_model::sqlite3::Idmap;
 namespace OneEvent = onebot::Event;
 
@@ -43,10 +43,11 @@ struct onebot::Instance::Impl
     void cacheId(std::uint64_t sceneId, std::uint32_t id, const std::string& idStr, IdCache& idcahe);
     template<OneEvent::Concept T>
     void cacheId(T&& data);
-    std::string tryDequeueCacheId(const std::uint64_t sceneId);
+    bool tryDequeueCacheId(const std::uint64_t sceneId, std::uint32_t& id);
     std::string findAndFetchMessageId(const std::uint32_t messageId);
-    void mapMessageIdGroupId(const std::uint32_t messageId, const std::string& groupId);
-    void mapMessageIdUserId(const std::uint32_t messageId, const std::string& userId);
+    std::string findAndFetchEventId(const std::uint32_t eventId);
+    void mapMessageIdGroupId(const std::string& messageId, const std::string& groupId);
+    void mapMessageIdUserId(const std::string& messageId, const std::string& userId);
 };
 
 static onebot::Instance* getInstance()
@@ -218,9 +219,9 @@ namespace onebot {
         m_pImpl->dispatch(data);
     }
 
-    std::string Instance::tryDequeueCacheId(const std::uint64_t sceneId)
+    bool Instance::tryDequeueCacheId(const std::uint64_t sceneId, std::uint32_t& id)
     {
-        return m_pImpl->tryDequeueCacheId(sceneId);
+        return m_pImpl->tryDequeueCacheId(sceneId, id);
     }
 
     drogon::Task<std::string> Instance::getOpenIdAsync(const std::uint64_t sceneId)
@@ -236,12 +237,17 @@ namespace onebot {
         return m_pImpl->findAndFetchMessageId(messageId);
     }
 
-    void Instance::mapMessageIdGroupId(const std::uint32_t messageId, const std::string& groupId)
+    std::string Instance::findAndFetchEventId(const std::uint32_t eventId)
+    {
+        return m_pImpl->findAndFetchMessageId(eventId);
+    }
+
+    void Instance::mapMessageIdGroupId(const std::string& messageId, const std::string& groupId)
     {
         m_pImpl->mapMessageIdGroupId(messageId, groupId);
     }
     
-    void Instance::mapMessageIdUserId(const std::uint32_t messageId, const std::string& userId)
+    void Instance::mapMessageIdUserId(const std::string& messageId, const std::string& userId)
     {
         m_pImpl->mapMessageIdUserId(messageId, userId);
     }
@@ -284,7 +290,7 @@ namespace onebot {
         }
         else if constexpr (std::same_as<TX, Event::GroupMsg>)
         {
-            mapMessageIdGroupId(data.message_id, data.inter_ext.group_openid);
+            mapMessageIdGroupId(data.inter_ext.message_openid, data.inter_ext.group_openid);
             cacheId<qbot::GroupIdBucketConstants>(data.group_id, data.message_id, data.inter_ext.message_openid, messageIdCache);
         }
         else if constexpr (std::same_as<TX, Event::FriendAddNotice>)
@@ -297,16 +303,11 @@ namespace onebot {
         }
     }
 
-    inline std::string Instance::Impl::tryDequeueCacheId(const std::uint64_t sceneId)
+    inline bool Instance::Impl::tryDequeueCacheId(const std::uint64_t sceneId, std::uint32_t& id)
     {
-        auto ret = std::string{};
-        idQueueCache.modify(sceneId, [this, &ret](IdQueue& idQueue) {
-            auto val = std::uint32_t{};
-            if (!idQueue.try_dequeue(val))
-            {
-                return;
-            }
-            if (eventIdCache.findAndFetch(val, ret) || messageIdCache.findAndFetch(val, ret))
+        bool ret = false;
+        idQueueCache.modify(sceneId, [this, &ret, &id](IdQueue& idQueue) {
+            if ((ret = idQueue.try_dequeue(id)))
             {
                 return;
             }
@@ -322,13 +323,20 @@ namespace onebot {
         return ret;
     }
 
-    void Instance::Impl::mapMessageIdGroupId(const std::uint32_t messageId, const std::string& groupId)
+    std::string Instance::Impl::findAndFetchEventId(const std::uint32_t eventId)
+    {
+        auto ret = std::string{};
+        eventIdCache.findAndFetch(eventId, ret);
+        return ret;
+    }
+
+    void Instance::Impl::mapMessageIdGroupId(const std::string& messageId, const std::string& groupId)
     {
         groupIdMap.insert(messageId, groupId, qbot::DELETE_MESSAGE_TIMEOUT);
     }
 
-    void Instance::Impl::mapMessageIdUserId(const std::uint32_t messageId, const std::string& userId)
+    void Instance::Impl::mapMessageIdUserId(const std::string& messageId, const std::string& userId)
     {
-        groupIdMap.insert(messageId, userId, qbot::DELETE_MESSAGE_TIMEOUT);
+        userIdMap.insert(messageId, userId, qbot::DELETE_MESSAGE_TIMEOUT);
     }
 }

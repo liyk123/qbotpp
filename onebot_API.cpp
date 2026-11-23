@@ -1,8 +1,10 @@
 #include "onebot_API.h"
 #include <drogon/drogon.h>
 #include <spdlog/spdlog.h>
+#include <cstdint>
 #include <fstream>
 #include <nlohmann/json.hpp>
+#include <nlohmann/json_fwd.hpp>
 #include "onebot_Instance.h"
 #include "qbot_Instance.h"
 #include "qbot_tools.h"
@@ -307,14 +309,30 @@ static drogon::Task<nlohmann::json> parseMessage(const std::string message, cons
         : co_await mergeMessageSegments(segments);
 }
 
+static void setMsgIdOrEventId(nlohmann::json& payload, const std::uint64_t sceneId)
+{
+    if (auto id = std::uint32_t{}; getOnebotInstance()->tryDequeueCacheId(sceneId, id))
+    {
+        if (auto eventId = getOnebotInstance()->findAndFetchEventId(id); !eventId.empty())
+        {
+            payload["event_id"] = eventId;
+        }
+        else if (auto msgId = getOnebotInstance()->findAndFetchMessageId(id); !msgId.empty())
+        {
+            payload["msg_id"] = msgId;
+        }
+    }
+}
+
 namespace onebot {
     namespace API {
         Result sendPrivateMsg(uint64_t user_id, const std::string& message, bool auto_escape)
         {
             auto openId = co_await getOnebotInstance()->getOpenIdAsync(user_id);
             auto payload = co_await parseMessage<qbot::c2c>(message, openId);
+            setMsgIdOrEventId(payload, user_id);
             auto ret = co_await getQBotInstance()->sendC2CMessageAsync(payload, openId);
-
+            getOnebotInstance()->mapMessageIdUserId(ret["id"], openId);
             co_return ret;
         }
 
@@ -322,7 +340,9 @@ namespace onebot {
         {
             auto openId = co_await getOnebotInstance()->getOpenIdAsync(group_id);
             auto payload = co_await parseMessage<qbot::group>(message, openId);
+            setMsgIdOrEventId(payload, group_id);
             auto ret = co_await getQBotInstance()->sendGroupMessageAsync(payload, openId);
+            getOnebotInstance()->mapMessageIdGroupId(ret["id"], openId);
             co_return ret;
         }
 
