@@ -9,6 +9,9 @@
 #include "qbot_Instance.h"
 #include "qbot_tools.h"
 #include "qbot_types.h"
+#include <xxhash.h>
+
+constexpr XXH32_hash_t MGID_HASH_SEED = 'mgid';
 
 using namespace std::literals;
 
@@ -324,26 +327,48 @@ static void setMsgIdOrEventId(nlohmann::json& payload, const std::uint64_t scene
     }
 }
 
+template <qbot::SceneType type>
+static onebot::API::Result sendMessage(uint64_t sceneId, const std::string& message, bool auto_escape)
+{
+    auto openId = co_await getOnebotInstance()->getOpenIdAsync(sceneId);
+    auto payload = co_await parseMessage<type>(message, openId);
+    setMsgIdOrEventId(payload, sceneId);
+    auto ret = co_await [&]() -> onebot::API::Result {
+        if constexpr (type == qbot::c2c)
+        {
+            co_return co_await getQBotInstance()->sendC2CMessageAsync(payload, openId);
+        }
+        else if constexpr (type == qbot::group)
+        {
+            co_return co_await getQBotInstance()->sendGroupMessageAsync(payload, openId);
+        }
+    }();
+    auto openMsgId = ret.value("id", "");
+    auto msgId = ::XXH32(openMsgId.data(), openMsgId.size(), MGID_HASH_SEED);
+    getOnebotInstance()->cacheMessageId(msgId, openMsgId);
+    if constexpr (type == qbot::c2c)
+    {
+        getOnebotInstance()->mapMessageIdUserId(openMsgId, openId);
+    }
+    else if constexpr (type == qbot::group)
+    {
+        getOnebotInstance()->mapMessageIdGroupId(openMsgId, openId);
+    }
+    co_return {
+        {"message_id", msgId},
+    };
+}
+
 namespace onebot {
     namespace API {
         Result sendPrivateMsg(uint64_t user_id, const std::string& message, bool auto_escape)
         {
-            auto openId = co_await getOnebotInstance()->getOpenIdAsync(user_id);
-            auto payload = co_await parseMessage<qbot::c2c>(message, openId);
-            setMsgIdOrEventId(payload, user_id);
-            auto ret = co_await getQBotInstance()->sendC2CMessageAsync(payload, openId);
-            getOnebotInstance()->mapMessageIdUserId(ret["id"], openId);
-            co_return ret;
+            co_return co_await sendMessage<qbot::c2c>(user_id, message, auto_escape);
         }
 
         Result sendGroupMsg(uint64_t group_id, const std::string& message, bool auto_escape)
         {
-            auto openId = co_await getOnebotInstance()->getOpenIdAsync(group_id);
-            auto payload = co_await parseMessage<qbot::group>(message, openId);
-            setMsgIdOrEventId(payload, group_id);
-            auto ret = co_await getQBotInstance()->sendGroupMessageAsync(payload, openId);
-            getOnebotInstance()->mapMessageIdGroupId(ret["id"], openId);
-            co_return ret;
+            co_return co_await sendMessage<qbot::group>(group_id, message, auto_escape);
         }
 
         Result sendMsg(std::string message_type, uint64_t user_id, uint64_t group_id, const std::string& message, bool auto_escape)
@@ -362,7 +387,14 @@ namespace onebot {
         Result deleteMsg(uint32_t message_id)
         {
             auto openMsgId = getOnebotInstance()->findAndFetchMessageId(message_id);
-            co_await getQBotInstance()->deleteC2CMessageAysnc(openMsgId, {});
+            if (auto groupId = getOnebotInstance()->findAndFetchGroupId(openMsgId); !groupId.empty())
+            {
+                co_return co_await getQBotInstance()->deleteGroupMessageAysnc(openMsgId, groupId);
+            }
+            else if (auto userId = getOnebotInstance()->findAndFetchUserId(openMsgId); !userId.empty())
+            {
+                co_return co_await getQBotInstance()->deleteC2CMessageAysnc(openMsgId, userId);
+            }
             co_return {};
         }
 
