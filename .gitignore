@@ -3,3 +3,5 @@
 out/
 build/
 .cache/
+config.yml
+idmap.db

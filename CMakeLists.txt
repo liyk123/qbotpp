@@ -27,6 +27,8 @@ set(FILE_LIST
     "qbot_types.h"
     "qbot_Echo.h"
     "qbot_Echo.cc"
+    "qbot_MediaAdmin.h"
+    "qbot_MediaAdmin.cc"
     "onebot_Instance.h"
     "onebot_Instance.cc"
     "Idmap.h"
