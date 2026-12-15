@@ -61,6 +61,14 @@ namespace qbot {
             static constexpr fixstr::fixed_string GroupMsgReceive = "GROUP_MSG_RECEIVE";
             // 机器人收到了群聊消息
             static constexpr fixstr::fixed_string GroupMessageCreate = "GROUP_MESSAGE_CREATE";
+            // 群主或管理员开启或关闭机器人主动消息能力
+            static constexpr fixstr::fixed_string GroupBotProactiveMsgChange = "GROUP_BOT_PROACTIVE_MSG_CHANGE";
+            // 机器人的消息接收范围发生变化
+            static constexpr fixstr::fixed_string GroupBotRecvScopeChange = "GROUP_BOT_RECV_SCOPE_CHANGE";
+            // 群管理修改机器人的管理员权限
+            static constexpr fixstr::fixed_string GroupBotPermissionChange = "GROUP_BOT_PERMISSION_CHANGE";
+            // 机器人在群内的角色发生变化
+            static constexpr fixstr::fixed_string GroupMemberRoleChange = "GROUP_MEMBER_ROLE_CHANGE";
         }
 
         inline namespace GroupMemberEvent {

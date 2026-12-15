@@ -201,53 +201,53 @@ static drogon::Task<nlohmann::json> DeleteMessageAsync(const nlohmann::json& pay
     co_return co_await CallQBotApiAsync<drogon::Delete>(path, payload);
 }
 
-static drogon::Task<nlohmann::json> GetJoinRequestList(const nlohmann::json& payload, const std::string& openId)
+static drogon::Task<nlohmann::json> GetJoinRequestListAsync(const nlohmann::json& payload, const std::string& openId)
 {
     auto path = std::format("/v2/groups/{}/join_request_list", openId);
     co_return co_await CallQBotApiAsync<drogon::Get>(path, payload);
 }
 
-static drogon::Task<nlohmann::json> ApprovalJoinRequest(const nlohmann::json& payload, const std::string& groupId, const std::string& userId)
+static drogon::Task<nlohmann::json> ApprovalJoinRequestAsync(const nlohmann::json& payload, const std::string& groupId, const std::string& userId)
 {
     auto path = std::format("/v2/groups/{}/approval_join_request/{}", groupId, userId);
     co_return co_await CallQBotApiAsync(path, payload);
 }
 
 template<drogon::HttpMethod method> requires (method == drogon::Get || method == drogon::Post)
-static drogon::Task<nlohmann::json> RestrictChatSetting(const nlohmann::json& payload, const std::string& openId)
+static drogon::Task<nlohmann::json> RestrictChatSettingAsync(const nlohmann::json& payload, const std::string& openId)
 {
     auto path = std::format("/v2/groups/{}/restrict_chat_setting", openId);
     co_return co_await CallQBotApiAsync<method>(path, payload);
 }
 
 template<drogon::HttpMethod method> requires (method == drogon::Get || method == drogon::Post)
-static drogon::Task<nlohmann::json> JoinApprovalStrategy(const nlohmann::json& payload)
+static drogon::Task<nlohmann::json> JoinApprovalStrategyAsync(const nlohmann::json& payload)
 {
     auto path = "/v2/groups/join_approval_strategy";
     co_return co_await CallQBotApiAsync<method>(path, payload);
 }
 
 template<drogon::HttpMethod method> requires (method == drogon::Patch || method == drogon::Delete)
-static drogon::Task<nlohmann::json> JoinApprovalStrategy(const nlohmann::json& payload, const std::string& strategyId)
+static drogon::Task<nlohmann::json> JoinApprovalStrategyAsync(const nlohmann::json& payload, const std::string& strategyId)
 {
     auto path = std::format("/v2/groups/join_approval_strategy/{}", strategyId);
     co_return co_await CallQBotApiAsync<method>(path, payload);
 }
 
-static drogon::Task<nlohmann::json> GetSelfDetails()
+static drogon::Task<nlohmann::json> GetSelfDetailsAsync()
 {
     co_return co_await CallQBotApiAsync<drogon::Get>("/users/@me", {});
 }
 
 template<drogon::HttpMethod method> requires (method == drogon::Get || method == drogon::Put)
-static drogon::Task<nlohmann::json> Menu(const nlohmann::json& payload)
+static drogon::Task<nlohmann::json> MenuAsync(const nlohmann::json& payload)
 {
     auto path = "/v2/menu";
     co_return co_await CallQBotApiAsync<method>(path, payload);
 }
 
 template<drogon::HttpMethod method> requires (method == drogon::Get || method == drogon::Post)
-static drogon::Task<nlohmann::json> Panels(const nlohmann::json& payload)
+static drogon::Task<nlohmann::json> PanelsAsync(const nlohmann::json& payload)
 {
     auto path = "/v2/panels";
     nlohmann::json ret = co_await CallQBotApiAsync<method>(path, payload);
@@ -255,37 +255,43 @@ static drogon::Task<nlohmann::json> Panels(const nlohmann::json& payload)
 }
 
 template<drogon::HttpMethod method> requires (method == drogon::Get || method == drogon::Put || method == drogon::Delete)
-static drogon::Task<nlohmann::json> Panels(const nlohmann::json& payload, const std::string& panelId)
+static drogon::Task<nlohmann::json> PanelsAsync(const nlohmann::json& payload, const std::string& panelId)
 {
     auto path = std::format("/v2/panels/{}", panelId);
     co_return co_await CallQBotApiAsync<method>(path, payload);
 }
 
-static drogon::Task<nlohmann::json> UpdatePanelsTarget(const nlohmann::json& payload, const std::string& panelId)
+static drogon::Task<nlohmann::json> UpdatePanelsTargetAsync(const nlohmann::json& payload, const std::string& panelId)
 {
     auto path = std::format("/v2/panels/{}/target", panelId);
     co_return co_await CallQBotApiAsync<drogon::Put>(path, payload);
 }
 
-static drogon::Task<nlohmann::json> PrepareMediaUpload(const nlohmann::json& payload)
+static drogon::Task<nlohmann::json> PrepareMediaUploadAsync(const nlohmann::json& payload)
 {
     co_return co_await CallQBotApiAsync("/v2/media-images/prepare", payload);
 }
 
-static drogon::Task<nlohmann::json> CompleteMediaUpload(const nlohmann::json& payload)
+static drogon::Task<nlohmann::json> CompleteMediaUploadAsync(const nlohmann::json& payload)
 {
     co_return co_await CallQBotApiAsync("/v2/media-images/complete", payload);
 }
 
-static drogon::Task<nlohmann::json> GetMediaImages(const nlohmann::json& payload)
+static drogon::Task<nlohmann::json> GetMediaImagesAsync(const nlohmann::json& payload)
 {
     co_return co_await CallQBotApiAsync<drogon::Get>("/v2/media-images", payload);
 }
 
-static drogon::Task<nlohmann::json> DeleteMediaImage(const std::string& imageId)
+static drogon::Task<nlohmann::json> DeleteMediaImageAsync(const std::string& imageId)
 {
     auto path = std::format("/v2/media-images/{}/delete", imageId);
     co_return co_await CallQBotApiAsync<drogon::Delete>(path, {});
+}
+
+static drogon::Task<nlohmann::json> GetAnnouncesAsyncAsync(const std::string& groupId, const nlohmann::json& payload)
+{
+    auto path = std::format("/v2/groups/{}/announces", groupId);
+    co_return co_await CallQBotApiAsync<drogon::Get>(path, payload);
 }
 
 static void OnDispatchReceived(const nlohmann::json& data, const drogon::WebSocketConnectionPtr& connection)
@@ -601,7 +607,7 @@ namespace qbot {
         {
             co_return {};
         }
-        auto prepareData = co_await PrepareMediaUpload(nlohmann::json{
+        auto prepareData = co_await PrepareMediaUploadAsync(nlohmann::json{
             {"file_name", name},
             {"file_size", buf.size()},
             {"content_type", mimeType},
@@ -614,28 +620,41 @@ namespace qbot {
             co_return {};
         }
         auto resp = co_await tools::SendHttpRequestAsync(url, buf, HttpMethodType<drogon::Put>{});
-        co_return co_await CompleteMediaUpload(nlohmann::json{
+        co_return co_await CompleteMediaUploadAsync(nlohmann::json{
             {"upload_id", prepareData["upload_id"]},
             {"md5", resp->headers().at("ETag")},
         });
     }
 
-    drogon::Task<nlohmann::json> Instance::getMediaImages()
+    drogon::Task<nlohmann::json> Instance::getMediaImagesAsync()
     {
-        auto data = co_await GetMediaImages({});
+        auto data = co_await GetMediaImagesAsync({});
         auto ret = data["images"];
         for (auto i = data.value("next_cursor", ""sv); !i.empty(); i = data.value("next_cursor", ""sv))
         {
-            data = co_await GetMediaImages({{"cursor", i}});
+            data = co_await GetMediaImagesAsync({{"cursor", i}});
             auto&& images = data["images"];
             ret.insert(ret.end(), images.begin(), images.end());
         }
         co_return ret;
     }
 
-    drogon::Task<nlohmann::json> Instance::delteMediaImage(const std::string& imageId)
+    drogon::Task<nlohmann::json> Instance::delteMediaImageAsync(const std::string& imageId)
     {
-        co_return co_await DeleteMediaImage(imageId);
+        co_return co_await DeleteMediaImageAsync(imageId);
+    }
+
+    drogon::Task<nlohmann::json> Instance::getGroupAnnouncesAsync(const std::string& groupId)
+    {
+        auto data = co_await GetAnnouncesAsyncAsync(groupId, {});
+        auto ret = data["announces"];
+        for (auto i = data.value("next_cursor", ""sv); !i.empty(); i = data.value("next_cursor", ""sv))
+        {
+            data = co_await GetAnnouncesAsyncAsync(groupId, {{"cursor", i}});
+            auto&& announces = data["announces"];
+            ret.insert(ret.end(), announces.begin(), announces.end());
+        }
+        co_return ret;
     }
 
     void Instance::export_functions()

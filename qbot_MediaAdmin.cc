@@ -276,7 +276,7 @@ namespace qbot
                 nlohmann::json data;
                 try
                 {
-                    data = co_await instance->getMediaImages();
+                    data = co_await instance->getMediaImagesAsync();
                 }
                 catch (const std::exception& e)
                 {
@@ -354,7 +354,7 @@ namespace qbot
                 nlohmann::json data;
                 try
                 {
-                    data = co_await instance->delteMediaImage(imageId);
+                    data = co_await instance->delteMediaImageAsync(imageId);
                 }
                 catch (const std::exception& e)
                 {

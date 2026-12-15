@@ -3,6 +3,7 @@
 #include <nlohmann/json_fwd.hpp>
 #include <drogon/utils/coroutine.h>
 #include <fixed_string.hpp>
+#include <string>
 #include "qbot_types.h"
 
 namespace qbot {
@@ -40,9 +41,11 @@ namespace qbot {
 
         drogon::Task<nlohmann::json> uploadMediaImageAsync(const std::string& buf, const std::string& name, const std::string& mimeType);
 
-        drogon::Task<nlohmann::json> getMediaImages();
+        drogon::Task<nlohmann::json> getMediaImagesAsync();
 
-        drogon::Task<nlohmann::json> delteMediaImage(const std::string& imageId);
+        drogon::Task<nlohmann::json> delteMediaImageAsync(const std::string& imageId);
+
+        drogon::Task<nlohmann::json> getGroupAnnouncesAsync(const std::string& groupId);
 
         struct Impl;
         std::unique_ptr<Impl> m_pImpl;
