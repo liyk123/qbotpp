@@ -2,7 +2,10 @@
 #include "qbot_tools.h"
 #include <drogon/drogon.h>
 #include <nlohmann/json.hpp>
+#include <nlohmann/json_fwd.hpp>
 #include <shared_mutex>
+#include <string>
+#include <drogon/utils/coroutine.h>
 #include <spdlog/spdlog.h>
 
 #define QBOT_TAG "\033[36mQBot\033[0m "
@@ -237,6 +240,18 @@ static drogon::Task<nlohmann::json> JoinApprovalStrategyAsync(const nlohmann::js
 static drogon::Task<nlohmann::json> GetSelfDetailsAsync()
 {
     co_return co_await CallQBotApiAsync<drogon::Get>("/users/@me", {});
+}
+
+static drogon::Task<nlohmann::json> GetGroupInfo(const std::string& openId)
+{
+    auto path = std::format("/v2/groups/{}/info", openId);
+    co_return co_await CallQBotApiAsync(path, {});
+}
+
+static drogon::Task<nlohmann::json> GetUserInfo(const std::string& openId)
+{
+    auto path = std::format("/v2/users/{}/info", openId);
+    co_return co_await CallQBotApiAsync(path, {});
 }
 
 template<drogon::HttpMethod method> requires (method == drogon::Get || method == drogon::Put)
